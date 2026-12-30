@@ -1,0 +1,17 @@
+# Dataset (download from Kaggle)
+data/
+lokomat_ogrenci_v1.0/
+*.csv
+*.npy
+
+# Trained models / outputs
+models/
+*.joblib
+outputs/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
