@@ -100,6 +100,24 @@ The ROM-restricted profile (P2) shows **−25% knee ROM** vs. the reference prof
 - SHAP explanations for the selected window
 - A progress tracker across 10 sessions
 
+### 6. Command-line pipeline
+[`pipeline/`](pipeline/) holds plain Python scripts that run the whole workflow outside a notebook:
+
+| Step | Script | What it does |
+|---|---|---|
+| 1 | `temiz_kaydet.py` | Cleans all raw sessions: 20 Hz grid, spike/freeze removal, ≤ 1.2 s interpolation, 6 Hz Butterworth. Writes `temiz_veri/data/<patient>/<session>.csv` |
+| 2 | `kalite_raporu.py` | Compares clean vs. raw data per session and per profile, and flags sessions unfit for training |
+| 3 | `proje.py` | Causal cleaning → lag features → persistence, Ridge and HistGB → MAE/RMSE, overall and per profile |
+| 4 | `tahmin.py` | Trains the final HistGB model on train + validation patients, then writes `tahmin.csv` for an unseen test folder |
+
+**Pipeline results** (validation patients):
+
+| Model | MAE (°) | RMSE (°) |
+|---|---|---|
+| Persistence | 3.224 | 4.227 |
+| Ridge | 0.802 | 1.331 |
+| **HistGradientBoosting** | **0.361** | **0.707** |
+
 ---
 
 ## 🗂️ Repository Structure
@@ -114,6 +132,11 @@ Lokomat-Gait-Analysis/
 ├── src/
 │   ├── lokomat_core.py   # shared cleaning / windowing / metrics module
 │   └── app.py            # Streamlit decision-support panel
+├── pipeline/             # command-line workflow
+│   ├── temiz_kaydet.py   # 1. clean & save sessions
+│   ├── kalite_raporu.py  # 2. data-quality report
+│   ├── proje.py          # 3. train & evaluate models
+│   └── tahmin.py         # 4. final model & test predictions
 ├── assets/               # figures used in this README
 └── requirements.txt
 ```
@@ -135,7 +158,19 @@ pip install -r requirements.txt
 jupyter lab notebooks/
 ```
 
-### 3. Launch the app
+### 3. Run the command-line pipeline
+Copy the dataset contents (`patients.csv`, `sessions.csv`, `data/`) into `pipeline/`, then:
+
+```bash
+cd pipeline
+python temiz_kaydet.py                     # clean all sessions
+python kalite_raporu.py                    # quality report  → sonuc/
+python proje.py                            # train & evaluate → sonuc/sonuc_tablosu.csv
+python tahmin.py egit                      # train final model → model.joblib
+python tahmin.py tahmin --test <test_dir>  # predictions → tahmin.csv
+```
+
+### 4. Launch the app
 Run `04_final_prediction_xai_app.ipynb` first. It saves `models/*.joblib`, `seans_olcutleri.csv` and `arka_plan.npy`. Copy those next to `src/app.py`, then:
 
 ```bash
